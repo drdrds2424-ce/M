@@ -43,9 +43,10 @@
         .doctor-title { font-size: 24px; font-weight: 800; color: var(--secondary); margin-bottom: 4px; }
         .doctor-sub { font-size: 14px; color: var(--primary); font-weight: 700; }
 
-        .clinic-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 25px; }
-        .info-card { background: #f1f5f9; padding: 12px; border-radius: 12px; text-align: center; font-size: 13px; color: var(--text-main); }
-        .info-card i { color: var(--primary); margin-left: 5px; }
+        /* شبكة معلومات العيادة مقسمة بشكل متناسق */
+        .clinic-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 25px; }
+        .info-card { background: #f1f5f9; padding: 10px 6px; border-radius: 12px; text-align: center; font-size: 12px; color: var(--text-main); }
+        .info-card i { color: var(--primary); margin-left: 3px; }
 
         .day-badge { 
             background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
@@ -95,6 +96,7 @@
         <p class="doctor-sub">نظام حجز المواعيد الإلكتروني المباشر</p>
     </div>
 
+    <!-- شبكة المعلومات المحدثة بحساب هاتف الدكتور -->
     <div class="clinic-info-grid">
         <div class="info-card">
             <i class="fa-regular fa-clock"></i> <strong>أوقات العمل:</strong><br>
@@ -103,6 +105,12 @@
         <div class="info-card">
             <i class="fa-solid fa-location-dot"></i> <strong>الموقع:</strong><br>
             <span id="locationText">جارٍ التحميل...</span>
+        </div>
+        <div class="info-card">
+            <i class="fa-solid fa-phone"></i> <strong>رقم العيادة:</strong><br>
+            <a id="doctorPhoneLink" href="#" style="color: var(--primary); font-weight: 700; text-decoration: none;">
+                <span id="doctorPhoneText">جارٍ التحميل...</span>
+            </a>
         </div>
     </div>
 
@@ -182,14 +190,18 @@
 
     let clinicWhatsapp = "9647700000000";
 
-    // الاستماع المباشر للتعديلات من لوحة الدكتور
+    // قراءة جلب بيانات العيادة بما فيها الهاتف مباشرة
     db.ref('clinicInfo').on('value', snapshot => {
         const info = snapshot.val();
         if(info) {
             if(info.currentDay) document.getElementById('currentDayText').innerText = info.currentDay;
             if(info.workHours) document.getElementById('workHoursText').innerText = info.workHours;
             if(info.location) document.getElementById('locationText').innerText = info.location;
-            if(info.phone) clinicWhatsapp = info.phone;
+            if(info.phone) {
+                clinicWhatsapp = info.phone;
+                document.getElementById('doctorPhoneText').innerText = info.phone;
+                document.getElementById('doctorPhoneLink').href = "tel:" + info.phone;
+            }
         }
     });
 
@@ -225,52 +237,6 @@
             }
         } else {
             tableBody.innerHTML = `<tr><td colspan="3">لا توجد مواعيد متاحة اليوم</td></tr>`;
-        }
-    });
-
-    document.getElementById('bookingForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const selectElem = document.getElementById('slotSelect');
-        const slotId = selectElem.value;
-        const selectedOption = selectElem.options[selectElem.selectedIndex];
-        const slotTime = selectedOption.getAttribute('data-time') || '';
-
-        const name = document.getElementById('name').value;
-        const phone = document.getElementById('phone').value;
-        const address = document.getElementById('address').value;
-        const notes = document.getElementById('notes').value || "لا يوجد";
-
-        db.ref('slots/' + slotId + '/isBooked').set(true);
-        db.ref('bookings/' + slotId).set({
-            slotId: slotId,
-            slotTime: slotTime,
-            patientName: name,
-            phone: phone,
-            address: address,
-            notes: notes
-        });
-
-        const message = `*طلب حجز موعد جديد*%0A` +
-                        `----------------------------%0A` +
-                        `👤 *اسم المريض:* ${name}%0A` +
-                        `🔢 *رقم الحجز:* #${slotId} (${slotTime})%0A` +
-                        `📞 *رقم الهاتف:* ${phone}%0A` +
-                        `📍 *العنوان:* ${address}%0A` +
-                        `📝 *ملاحظات/أعراض:* ${notes}%0A` +
-                        `----------------------------%0A` +
-                        `يرجى تأكيد الحجز، شكراً لكم.`;
-
-        const whatsappUrl = `https://wa.me/${clinicWhatsapp}?text=${message}`;
-        window.open(whatsappUrl, '_blank');
-        
-        document.getElementById('bookingForm').reset();
-    });
-</script>
-
-</body>
-</html>
-    tableBody.innerHTML = `<tr><td colspan="3">لا توجد مواعيد متاحة اليوم</td></tr>`;
         }
     });
 
