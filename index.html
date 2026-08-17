@@ -240,6 +240,77 @@
     document.getElementById('bookingForm').addEventListener('submit', function(e) {
         e.preventDefault();
 
+        // 1. قراءة البيانات المباشرة قبل إجراء أي عملية أخرى
+        const selectElem = document.getElementById('slotSelect');
+        const slotId = selectElem.value;
+        const selectedOption = selectElem.options[selectElem.selectedIndex];
+        const slotTime = selectedOption ? (selectedOption.getAttribute('data-time') || '') : '';
+
+        const nameVal = document.getElementById('name').value.trim();
+        const phoneVal = document.getElementById('phone').value.trim();
+        const addressVal = document.getElementById('address').value.trim();
+        const notesVal = document.getElementById('notes').value.trim() || "لا يوجد";
+
+        // 2. معالجة رقم هاتف الدكتور المكتوب بالصيغة المحلية 078...
+        let cleanNumber = rawPhone.replace(/\D/g, ''); 
+        if (cleanNumber.startsWith('0')) {
+            cleanNumber = '964' + cleanNumber.substring(1);
+        } else if (!cleanNumber.startsWith('964')) {
+            cleanNumber = '964' + cleanNumber;
+        }
+
+        // 3. كتابة البيانات أولاً في قاعدة البيانات
+        db.ref('slots/' + slotId + '/isBooked').set(true);
+        db.ref('bookings/' + slotId).set({
+            slotId: slotId,
+            slotTime: slotTime,
+            patientName: nameVal,
+            phone: phoneVal,
+            address: addressVal,
+            notes: notesVal
+        });
+
+        // 4. بناء نص الرسالة بترميز مباشر
+        const textMessage = 
+            `*طلب حجز موعد جديد*\n` +
+            `----------------------------\n` +
+            `👤 *اسم المريض:* ${nameVal}\n` +
+            `🔢 *رقم الحجز:* #${slotId} (${slotTime})\n` +
+            `📞 *رقم الهاتف:* ${phoneVal}\n` +
+            `📍 *العنوان:* ${addressVal}\n` +
+            `📝 *ملاحظات:* ${notesVal}\n` +
+            `----------------------------\n` +
+            `يرجى تأكيد الحجز، شكراً لكم.`;
+
+        // 5. الانقال إلى الواتساب
+        const targetUrl = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encodeURIComponent(textMessage)}`;
+        window.location.href = targetUrl;
+    });
+</script>
+
+</body>
+</html>
+e'}">
+                                ${slot.isBooked ? 'محجوز' : 'متاح'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+
+                if(!slot.isBooked) {
+                    slotSelect.innerHTML += `
+                        <option value="${slot.id}" data-time="${slot.time}">حجز رقم #${slot.id} (${slot.time})</option>
+                    `;
+                }
+            }
+        } else {
+            tableBody.innerHTML = `<tr><td colspan="3">لا توجد مواعيد متاحة اليوم</td></tr>`;
+        }
+    });
+
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
         const selectElem = document.getElementById('slotSelect');
         const slotId = selectElem.value;
         const selectedOption = selectElem.options[selectElem.selectedIndex];
