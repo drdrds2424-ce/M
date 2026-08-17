@@ -214,14 +214,77 @@
         if(slots) {
             for(let key in slots) {
                 const slot = slots[key];
-                
-                // التأكد من استخراج رقم الموعد والوقت بدون undefined
                 const slotId = slot.id || key;
                 const slotTime = slot.time || 'غير محدد';
                 const isBooked = !!slot.isBooked;
 
                 tableBody.innerHTML += `
                     <tr>
+                        <td><strong>#${slotId}</strong></td>
+                        <td>${slotTime}</td>
+                        <td>
+                            <span class="status-badge ${isBooked ? 'booked' : 'available'}">
+                                ${isBooked ? 'محجوز' : 'متاح'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+
+                if(!isBooked) {
+                    slotSelect.innerHTML += `
+                        <option value="${slotId}" data-time="${slotTime}">حجز رقم #${slotId} (${slotTime})</option>
+                    `;
+                }
+            }
+        } else {
+            tableBody.innerHTML = `<tr><td colspan="3">لا توجد مواعيد متاحة اليوم</td></tr>`;
+        }
+    });
+
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const selectElem = document.getElementById('slotSelect');
+        const slotId = selectElem.value;
+        const selectedOption = selectElem.options[selectElem.selectedIndex];
+        const slotTime = selectedOption ? (selectedOption.getAttribute('data-time') || '') : '';
+
+        const nameVal = document.getElementById('name').value;
+        const phoneVal = document.getElementById('phone').value;
+        const addressVal = document.getElementById('address').value;
+        const notesVal = document.getElementById('notes').value || "لا يوجد";
+
+        let cleanNumber = rawPhone.replace(/\D/g, ''); 
+        if (cleanNumber.startsWith('0')) {
+            cleanNumber = '964' + cleanNumber.substring(1);
+        } else if (!cleanNumber.startsWith('964')) {
+            cleanNumber = '964' + cleanNumber;
+        }
+
+        db.ref('slots/' + slotId + '/isBooked').set(true);
+        db.ref('bookings/' + slotId).set({
+            slotId: slotId,
+            slotTime: slotTime,
+            patientName: nameVal,
+            phone: phoneVal,
+            address: addressVal,
+            notes: notesVal
+        });
+
+        const plainText = `طلب حجز موعد جديد\n\n` +
+                          `الاسم: ${nameVal}\n` +
+                          `رقم الحجز: #${slotId} (${slotTime})\n` +
+                          `الهاتف: ${phoneVal}\n` +
+                          `العنوان: ${addressVal}\n` +
+                          `التفاصيل: ${notesVal}`;
+
+        window.location.href = "https://api.whatsapp.com/send?phone=" + cleanNumber + "&text=" + encodeURIComponent(plainText);
+    });
+</script>
+
+</body>
+</html>
+           <tr>
                         <td><strong>#${slotId}</strong></td>
                         <td>${slotTime}</td>
                         <td>
