@@ -43,7 +43,6 @@
         .doctor-title { font-size: 24px; font-weight: 800; color: var(--secondary); margin-bottom: 4px; }
         .doctor-sub { font-size: 14px; color: var(--primary); font-weight: 700; }
 
-        /* شبكة معلومات العيادة مقسمة بشكل متناسق */
         .clinic-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 25px; }
         .info-card { background: #f1f5f9; padding: 10px 6px; border-radius: 12px; text-align: center; font-size: 12px; color: var(--text-main); }
         .info-card i { color: var(--primary); margin-left: 3px; }
@@ -96,7 +95,6 @@
         <p class="doctor-sub">نظام حجز المواعيد الإلكتروني المباشر</p>
     </div>
 
-    <!-- شبكة المعلومات المحدثة بحساب هاتف الدكتور -->
     <div class="clinic-info-grid">
         <div class="info-card">
             <i class="fa-regular fa-clock"></i> <strong>أوقات العمل:</strong><br>
@@ -190,7 +188,6 @@
 
     let clinicWhatsapp = "9647700000000";
 
-    // قراءة جلب بيانات العيادة بما فيها الهاتف مباشرة
     db.ref('clinicInfo').on('value', snapshot => {
         const info = snapshot.val();
         if(info) {
@@ -253,6 +250,14 @@
         const address = document.getElementById('address').value;
         const notes = document.getElementById('notes').value || "لا يوجد";
 
+        // تنظيف رقم الهاتف وإضافة مفتاح العراق تلقائياً (964)
+        let formattedDoctorPhone = clinicWhatsapp.replace(/[^0-9]/g, '');
+        if (formattedDoctorPhone.startsWith('0')) {
+            formattedDoctorPhone = '964' + formattedDoctorPhone.substring(1);
+        } else if (!formattedDoctorPhone.startsWith('964')) {
+            formattedDoctorPhone = '964' + formattedDoctorPhone;
+        }
+
         db.ref('slots/' + slotId + '/isBooked').set(true);
         db.ref('bookings/' + slotId).set({
             slotId: slotId,
@@ -273,7 +278,7 @@
                         `----------------------------%0A` +
                         `يرجى تأكيد الحجز، شكراً لكم.`;
 
-        const whatsappUrl = `https://wa.me/${clinicWhatsapp}?text=${message}`;
+        const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedDoctorPhone}&text=${message}`;
         window.open(whatsappUrl, '_blank');
         
         document.getElementById('bookingForm').reset();
