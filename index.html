@@ -270,3 +270,49 @@
 
 </body>
 </html>
+    tableBody.innerHTML = `<tr><td colspan="3">لا توجد مواعيد متاحة اليوم</td></tr>`;
+        }
+    });
+
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const selectElem = document.getElementById('slotSelect');
+        const slotId = selectElem.value;
+        const selectedOption = selectElem.options[selectElem.selectedIndex];
+        const slotTime = selectedOption.getAttribute('data-time') || '';
+
+        const name = document.getElementById('name').value;
+        const phone = document.getElementById('phone').value;
+        const address = document.getElementById('address').value;
+        const notes = document.getElementById('notes').value || "لا يوجد";
+
+        db.ref('slots/' + slotId + '/isBooked').set(true);
+        db.ref('bookings/' + slotId).set({
+            slotId: slotId,
+            slotTime: slotTime,
+            patientName: name,
+            phone: phone,
+            address: address,
+            notes: notes
+        });
+
+        const message = `*طلب حجز موعد جديد*%0A` +
+                        `----------------------------%0A` +
+                        `👤 *اسم المريض:* ${name}%0A` +
+                        `🔢 *رقم الحجز:* #${slotId} (${slotTime})%0A` +
+                        `📞 *رقم الهاتف:* ${phone}%0A` +
+                        `📍 *العنوان:* ${address}%0A` +
+                        `📝 *ملاحظات/أعراض:* ${notes}%0A` +
+                        `----------------------------%0A` +
+                        `يرجى تأكيد الحجز، شكراً لكم.`;
+
+        const whatsappUrl = `https://wa.me/${clinicWhatsapp}?text=${message}`;
+        window.open(whatsappUrl, '_blank');
+        
+        document.getElementById('bookingForm').reset();
+    });
+</script>
+
+</body>
+</html>
